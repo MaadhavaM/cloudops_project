@@ -1,0 +1,63 @@
+---
+- name: Determine public host address for CORS and frontend API URL
+  ansible.builtin.set_fact:
+    public_host: "{{ ansible_host | default(inventory_hostname) }}"
+
+- name: Ensure application directory exists
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Clone or update CloudOps Sentinel repository
+  ansible.builtin.git:
+    repo: "{{ app_repo_url }}"
+    dest: "{{ app_dir }}"
+    version: "{{ app_repo_branch }}"
+    force: true
+  become_user: ubuntu
+
+- name: Render docker-compose.override.yml for EC2 host
+  ansible.builtin.template:
+    src: docker-compose.override.yml.j2
+    dest: "{{ app_dir }}/docker-compose.override.yml"
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
+
+- name: Build and start CloudOps Sentinel stack with Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose up --build -d --wait --wait-timeout 120
+    chdir: "{{ app_dir }}"
+  register: compose_up_result
+  changed_when: true
+
+- name: Verify FastAPI backend health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ backend_port }}/health"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: backend_health
+  retries: 10
+  delay: 3
+  until: backend_health.status == 200
+
+- name: Verify React/Nginx frontend healthz endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ frontend_port }}/healthz"
+    method: GET
+    status_code: 200
+  register: frontend_health
+  retries: 10
+  delay: 3
+  until: frontend_health.status == 200
+
+- name: Print deployed service endpoints
+  ansible.builtin.debug:
+    msg:
+      - "Frontend Dashboard: http://{{ public_host }}:{{ frontend_port }}"
+      - "Backend API:        http://{{ public_host }}:{{ backend_port }}"
+      - "Swagger Docs:       http://{{ public_host }}:{{ backend_port }}/docs"

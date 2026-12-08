@@ -1,0 +1,8 @@
+---
+- name: Provision Docker Host and Deploy CloudOps Sentinel
+  hosts: cloudops_hosts
+  become: true
+
+  roles:
+    - role: docker_host
+    - role: cloudops_deploy

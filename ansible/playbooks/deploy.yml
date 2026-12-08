@@ -1,0 +1,7 @@
+---
+- name: Deploy or Update CloudOps Sentinel Stack
+  hosts: cloudops_hosts
+  become: true
+
+  roles:
+    - role: cloudops_deploy

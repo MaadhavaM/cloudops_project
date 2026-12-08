@@ -1,0 +1,14 @@
+---
+app_name: cloudops-sentinel
+app_dir: /opt/cloudops-sentinel
+app_repo_url: https://github.com/MaadhavaM/cloudops_project.git
+app_repo_branch: main
+
+backend_port: 8000
+frontend_port: 3000
+simulation_region: us-east-1
+app_environment: production
+
+# Remediation runbook thresholds
+disk_usage_warn_pct: 80
+remediation_log_path: /var/log/cloudops-remediation.log

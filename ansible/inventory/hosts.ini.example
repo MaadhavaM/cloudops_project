@@ -1,0 +1,11 @@
+# Example Ansible inventory for CloudOps Sentinel
+# Copy to hosts.ini (or run `terraform apply` to auto-generate it).
+
+[cloudops_hosts]
+198.51.100.10 ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/my-aws-keypair.pem
+
+[cloudops_hosts:vars]
+ansible_python_interpreter=/usr/bin/python3
+app_repo_url=https://github.com/MaadhavaM/cloudops_project.git
+app_repo_branch=main
+simulation_region=us-east-1

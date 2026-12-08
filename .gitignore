@@ -112,6 +112,8 @@ desktop.ini
 **/.terraform/
 *.tfstate
 *.tfstate.*
+*.tfvars
+!terraform/terraform.tfvars.example
 crash.log
 override.tf
 override.tf.json
@@ -122,4 +124,5 @@ terraform.rc
 
 # Ansible & CI
 *.retry
+ansible/inventory/hosts.ini
 .jenkins/

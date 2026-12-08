@@ -1,0 +1,12 @@
+# Managed by Ansible — overrides local localhost URLs for remote EC2 access
+services:
+  backend:
+    environment:
+      - ENVIRONMENT={{ app_environment }}
+      - CORS_ORIGINS=http://{{ public_host }}:{{ frontend_port }},http://localhost:{{ frontend_port }},http://127.0.0.1:{{ frontend_port }}
+      - SIMULATION_REGION={{ simulation_region }}
+
+  frontend:
+    build:
+      args:
+        VITE_API_BASE_URL: "http://{{ public_host }}:{{ backend_port }}"

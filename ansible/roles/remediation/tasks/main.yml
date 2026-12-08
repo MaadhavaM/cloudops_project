@@ -1,0 +1,60 @@
+---
+- name: Check root filesystem disk usage
+  ansible.builtin.shell: df --output=pcent / | tail -n 1 | tr -dc '0-9'
+  register: root_disk_pct
+  changed_when: false
+
+- name: Check backend health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ backend_port }}/health"
+    method: GET
+    status_code: 200
+  register: backend_probe
+  ignore_errors: true
+
+- name: Check frontend healthz endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ frontend_port }}/healthz"
+    method: GET
+    status_code: 200
+  register: frontend_probe
+  ignore_errors: true
+
+- name: Restart backend container if health probe failed
+  ansible.builtin.command:
+    cmd: docker compose restart backend
+    chdir: "{{ app_dir }}"
+  when: backend_probe is failed
+
+- name: Restart frontend container if healthz probe failed
+  ansible.builtin.command:
+    cmd: docker compose restart frontend
+    chdir: "{{ app_dir }}"
+  when: frontend_probe is failed
+
+- name: Prune unused Docker build cache if disk usage exceeds threshold
+  ansible.builtin.command:
+    cmd: docker system prune -f
+  when: (root_disk_pct.stdout | int) >= (disk_usage_warn_pct | int)
+
+- name: Record remediation runbook execution in log
+  ansible.builtin.lineinfile:
+    path: "{{ remediation_log_path }}"
+    create: true
+    mode: "0644"
+    line: >-
+      {{ ansible_date_time.iso8601 }}
+      disk_pct={{ root_disk_pct.stdout }}%
+      backend_ok={{ backend_probe is succeeded }}
+      frontend_ok={{ frontend_probe is succeeded }}
+
+- name: Re-verify backend and frontend endpoints after remediation
+  ansible.builtin.uri:
+    url: "{{ item }}"
+    method: GET
+    status_code: 200
+  loop:
+    - "http://127.0.0.1:{{ backend_port }}/health"
+    - "http://127.0.0.1:{{ frontend_port }}/healthz"
+  retries: 6
+  delay: 3

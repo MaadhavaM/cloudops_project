@@ -1,0 +1,7 @@
+---
+- name: Run CloudOps Sentinel Health Check & Self-Healing Runbook
+  hosts: cloudops_hosts
+  become: true
+
+  roles:
+    - role: remediation

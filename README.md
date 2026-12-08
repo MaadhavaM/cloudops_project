@@ -29,12 +29,12 @@ CloudOps Sentinel is a local dashboard and API project for exploring cloud-opera
 - **Phase 1 — Dashboard foundation:** FastAPI health, status, and metrics endpoints; a React dashboard; and backend tests. Cloud fleet values and alerts are simulated demo data.
 - **Phase 2 — Containerization and CI configuration:** Backend and frontend Dockerfiles, Docker Compose, a GitHub Actions workflow, and a Jenkins pipeline definition. These configure build/test checks; hosted pipeline execution depends on the corresponding runner setup.
 
-Neither phase deploys to AWS or implements live AWS monitoring or automated remediation.
+- **Phase 3 — Infrastructure as Code (Terraform foundation):** AWS VPC, subnet, security group, least-privilege IAM telemetry role, Ubuntu EC2 host definition, and dynamic Ansible inventory generation in `terraform/`.
+- **Phase 4 — Configuration & Runbook Automation (Ansible foundation):** Roles and playbooks (`docker_host`, `cloudops_deploy`, `remediation`) in `ansible/` to install Docker, deploy the Compose stack on EC2, and run health/remediation checks.
 
 ### Future roadmap
 
-- **Phase 3 — Cloud integration:** Terraform-based infrastructure provisioning and integration with real cloud services and telemetry.
-- **Phase 4 — Observability and operations:** Prometheus/Grafana integration, live alerting, and reviewed runbook automation (for example, Ansible or Puppet).
+- **Live telemetry & observability:** Connect backend metrics to live AWS CloudWatch/EC2 APIs, Prometheus, and Grafana.
 
 ---
 
@@ -286,6 +286,42 @@ docker compose down
 ```
 
 This runs the local application only; it does not deploy to AWS.
+
+---
+
+### 6. Provision AWS Host & Deploy with Terraform + Ansible (Phases 3 & 4)
+
+> [!NOTE]
+> Running `terraform apply` provisions real AWS resources (VPC, subnet, security group, IAM role, and EC2 instance) and requires configured AWS credentials (`aws configure` or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`).
+
+1. Configure Terraform variables:
+   ```bash
+   cd terraform
+   cp terraform.tfvars.example terraform.tfvars
+   # Edit terraform.tfvars with your key_name, ssh_private_key_path, and aws_region
+   ```
+
+2. Initialize, validate, and provision AWS infrastructure (this also generates `ansible/inventory/hosts.ini`):
+   ```bash
+   terraform init
+   terraform validate
+   terraform plan
+   terraform apply
+   ```
+
+3. From a Linux/WSL shell with Ansible installed, install Docker on the EC2 host and deploy CloudOps Sentinel:
+   ```bash
+   cd ../ansible
+   ansible-playbook playbooks/site.yml
+   ```
+   - Redeploy application updates: `ansible-playbook playbooks/deploy.yml`
+   - Run health & container self-healing runbook: `ansible-playbook playbooks/remediate.yml`
+
+4. Destroy AWS resources when finished to avoid charges:
+   ```bash
+   cd ../terraform
+   terraform destroy
+   ```
 
 ---
 
